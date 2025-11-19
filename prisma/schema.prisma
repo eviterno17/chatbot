@@ -1,0 +1,92 @@
+// Prisma Schema para WhatsApp Calendar Chatbot
+// Base de datos: PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Modelo de Usuario
+model User {
+  id           String   @id @default(uuid())
+  phoneNumber  String   @unique @db.VarChar(20)
+  name         String?  @db.VarChar(255)
+  email        String?  @unique @db.VarChar(255)
+  timezone     String   @default("America/Mexico_City") @db.VarChar(100)
+
+  // Preferencias del usuario
+  language     String   @default("es") @db.VarChar(10)
+  reminder24h  Boolean  @default(true)
+  reminder1h   Boolean  @default(true)
+
+  // Metadata flexible (JSONB es muy eficiente en PostgreSQL)
+  metadata     Json?
+
+  // Timestamps
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relación con citas
+  appointments Appointment[]
+
+  @@index([phoneNumber])
+  @@map("users")
+}
+
+// Modelo de Cita/Appointment
+model Appointment {
+  id                String   @id @default(uuid())
+  userId            String
+  phoneNumber       String   @db.VarChar(20)
+
+  // Información de la cita
+  date              DateTime
+  duration          Int      @default(30) // minutos
+  description       String   @db.Text
+
+  // Estado de la cita
+  status            AppointmentStatus @default(PENDING)
+
+  // Integración con Google Calendar
+  googleEventId     String?  @unique @db.VarChar(255)
+
+  // Código de confirmación (6 caracteres alfanuméricos)
+  confirmationCode  String   @unique @db.VarChar(6)
+
+  // Recordatorios enviados
+  reminder24hSent   Boolean  @default(false)
+  reminder1hSent    Boolean  @default(false)
+
+  // Timestamps
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Relación con usuario
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Índices para queries eficientes
+  @@index([userId])
+  @@index([phoneNumber])
+  @@index([date])
+  @@index([status])
+  @@index([confirmationCode])
+  @@index([userId, date])
+  @@index([phoneNumber, status])
+  @@index([date, status])
+
+  @@map("appointments")
+}
+
+// Enum para estados de cita
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+
+  @@map("appointment_status")
+}

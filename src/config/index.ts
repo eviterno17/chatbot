@@ -26,9 +26,6 @@ const config: Config = {
     password: process.env.REDIS_PASSWORD,
     db: parseInt(process.env.REDIS_DB || '0', 10),
   },
-  mongodb: {
-    uri: process.env.MONGODB_URI || 'mongodb://localhost:27017/whatsapp_chatbot',
-  },
   messageBuffer: {
     timeout: parseInt(process.env.MESSAGE_BUFFER_TIMEOUT || '3000', 10),
     maxMessages: parseInt(process.env.MESSAGE_BUFFER_MAX_MESSAGES || '10', 10),

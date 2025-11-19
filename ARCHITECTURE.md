@@ -66,7 +66,7 @@ El sistema está diseñado con una arquitectura modular y escalable que separa r
 ┌─────────────────────────────────────────────────────────────┐
 │                    PERSISTENCE LAYER                         │
 │  ┌──────────────┐           ┌──────────────┐                │
-│  │   MongoDB    │           │  Bull Queue  │                │
+│  │   PostgreSQL    │           │  Bull Queue  │                │
 │  │              │           │  (Reminders) │                │
 │  │ • Users      │           │              │                │
 │  │ • Appointments│          │  ┌────────┐  │                │
@@ -342,7 +342,7 @@ ConversationManager (estado: COLLECTING_TIME)
 Usuario: "Sí"
 
 ConversationManager (estado: CONFIRMING)
-→ Crea appointment en MongoDB
+→ Crea appointment en PostgreSQL
 → Crea evento en Google Calendar
 → Genera código de confirmación
 → Programa recordatorios (Bull Queue)
@@ -362,7 +362,7 @@ ConversationManager (estado: CONFIRMING)
 2. **Session Caching (Redis)**
    - ✅ Acceso ultra-rápido a sesiones
    - ✅ TTL automático (no requiere limpieza)
-   - ✅ Reduce consultas a MongoDB
+   - ✅ Reduce consultas a PostgreSQL
 
 3. **Queue System (Bull)**
    - ✅ Procesamiento asíncrono
@@ -380,7 +380,7 @@ ConversationManager (estado: CONFIRMING)
 | Twilio WhatsApp | 60 msg/hora (sandbox) | 1000 msg/seg en producción |
 | Google Calendar API | 1M requests/día | Rarely exceeded |
 | Redis | Memoria disponible | ~1MB por 10K sesiones |
-| MongoDB | Basado en plan | M0 (free): 512MB |
+| PostgreSQL | Basado en plan | M0 (free): 512MB |
 
 ## Seguridad
 

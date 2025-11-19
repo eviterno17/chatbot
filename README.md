@@ -25,7 +25,7 @@ Sistema completo de chatbot para WhatsApp con integración de Google Calendar pa
 ## 📋 Requisitos Previos
 
 - Node.js >= 16.x
-- MongoDB >= 5.x
+- PostgreSQL >= 14.x
 - Redis >= 6.x
 - Cuenta de Twilio con WhatsApp activado
 - Google Cloud Project con Calendar API habilitado
@@ -62,8 +62,8 @@ GOOGLE_CLIENT_SECRET=your_client_secret
 GOOGLE_REDIRECT_URI=http://localhost:3000/oauth2callback
 GOOGLE_CALENDAR_ID=primary
 
-# MongoDB
-MONGODB_URI=mongodb://localhost:27017/whatsapp_chatbot
+# PostgreSQL
+DATABASE_URL=postgresql://localhost:27017/whatsapp_chatbot
 
 # Redis
 REDIS_HOST=localhost
@@ -103,8 +103,8 @@ MESSAGE_BUFFER_MAX_MESSAGES=10
 ### 6. Iniciar servicios
 
 ```bash
-# MongoDB (si no está corriendo)
-mongod
+# PostgreSQL (si no está corriendo)
+postgres
 
 # Redis (si no está corriendo)
 redis-server
@@ -151,7 +151,7 @@ npm start
        │                │
        ▼                ▼
 ┌─────────────┐  ┌─────────────────┐
-│   Google    │  │   MongoDB       │
+│   Google    │  │   PostgreSQL       │
 │  Calendar   │  │  (Appointments) │
 └─────────────┘  └─────────────────┘
        │
@@ -373,9 +373,9 @@ WEBHOOK_URL=https://tu-dominio.com/webhook/whatsapp
 NODE_ENV=production
 LOG_LEVEL=info
 
-# Redis y MongoDB con autenticación
+# Redis y PostgreSQL con autenticación
 REDIS_PASSWORD=tu_password_seguro
-MONGODB_URI=mongodb://user:pass@host:port/db
+DATABASE_URL=postgresql://user:pass@host:port/db
 ```
 
 ## 📈 Optimizaciones Implementadas
@@ -388,7 +388,7 @@ MONGODB_URI=mongodb://user:pass@host:port/db
 ### 2. Session Caching
 - ✅ Redis para sesiones rápidas
 - ✅ TTL automático (1 hora)
-- ✅ Reduce consultas a MongoDB
+- ✅ Reduce consultas a PostgreSQL
 
 ### 3. Queue System
 - ✅ Bull para recordatorios asíncronos
@@ -432,7 +432,7 @@ chatbot/
 │   ├── config/              # Configuración
 │   ├── controllers/         # Controladores HTTP
 │   ├── middlewares/         # Express middlewares
-│   ├── models/             # Modelos MongoDB
+│   ├── models/             # Modelos PostgreSQL
 │   ├── queues/             # Bull queues
 │   ├── routes/             # Rutas Express
 │   ├── services/           # Lógica de negocio
@@ -445,7 +445,7 @@ chatbot/
 │   ├── utils/              # Utilidades
 │   │   ├── intentParser.ts            # NLP básico
 │   │   ├── logger.ts                  # Winston logger
-│   │   └── database.ts                # MongoDB connection
+│   │   └── database.ts                # PostgreSQL connection
 │   └── index.ts            # Entry point
 ├── .env.example
 ├── package.json
@@ -458,7 +458,7 @@ chatbot/
 ### Mensajes no se procesan
 - ✅ Verificar webhook en Twilio
 - ✅ Revisar logs: `tail -f logs/app.log`
-- ✅ Verificar conectividad Redis/MongoDB
+- ✅ Verificar conectividad Redis/PostgreSQL
 
 ### Recordatorios no se envían
 - ✅ Verificar queue: `GET /admin/queue/stats`

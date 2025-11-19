@@ -6,8 +6,8 @@ import WhatsAppService from './WhatsAppService';
 import intentParser from '../utils/intentParser';
 import logger from '../utils/logger';
 import config from '../config';
-import Appointment from '../models/Appointment';
-import User from '../models/User';
+import AppointmentModel, { AppointmentStatus } from '../models/Appointment';
+import UserModel from '../models/User';
 
 /**
  * ConversationManager - Orquesta el flujo de conversación del chatbot
@@ -121,7 +121,7 @@ class ConversationManager {
   ): Promise<BotResponse> {
     switch (intent.name) {
       case 'greeting':
-        const user = await User.findOne({ phoneNumber });
+        const user = await UserModel.findByPhoneNumber(phoneNumber);
         await WhatsAppService.sendWelcomeMessage(phoneNumber, user?.name);
         return {
           message: '',
@@ -417,21 +417,9 @@ class ConversationManager {
       const duration = await SessionManager.getVariable(userId, 'duration');
       const description = await SessionManager.getVariable(userId, 'description');
 
-      const appointment = new Appointment({
-        userId,
-        phoneNumber,
-        date: selectedTime,
-        duration,
-        description,
-        status: 'confirmed'
-      });
-
-      // Generar código de confirmación
-      appointment.generateConfirmationCode();
-
-      // Crear evento en Google Calendar
+      // Crear evento en Google Calendar primero
       const googleEventId = await GoogleCalendarService.createEvent({
-        id: appointment._id.toString(),
+        id: '', // Se asignará después
         userId,
         phoneNumber,
         date: selectedTime,
@@ -440,9 +428,16 @@ class ConversationManager {
         status: 'confirmed'
       });
 
-      appointment.googleEventId = googleEventId;
-
-      await appointment.save();
+      // Crear la cita en la base de datos
+      const appointment = await AppointmentModel.create({
+        userId,
+        phoneNumber,
+        date: selectedTime,
+        duration,
+        description,
+        status: AppointmentStatus.CONFIRMED,
+        googleEventId
+      });
 
       // Enviar confirmación
       await WhatsAppService.sendAppointmentConfirmation(phoneNumber, {
@@ -483,13 +478,14 @@ class ConversationManager {
     userId: string,
     phoneNumber: string
   ): Promise<BotResponse> {
-    const appointments = await Appointment.find({
+    const appointments = await AppointmentModel.findByPhoneNumber(
       phoneNumber,
-      status: { $in: ['pending', 'confirmed'] },
-      date: { $gte: new Date() }
-    })
-      .sort({ date: 1 })
-      .limit(10);
+      {
+        status: [AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED],
+        fromDate: new Date(),
+        limit: 10
+      }
+    );
 
     if (appointments.length === 0) {
       return {
@@ -523,7 +519,7 @@ class ConversationManager {
     phoneNumber: string,
     code: string
   ): Promise<BotResponse> {
-    const appointment = await Appointment.findByConfirmationCode(code);
+    const appointment = await AppointmentModel.findByConfirmationCode(code);
 
     if (!appointment) {
       return {
@@ -549,8 +545,7 @@ class ConversationManager {
     }
 
     // Actualizar estado
-    appointment.status = 'cancelled';
-    await appointment.save();
+    await AppointmentModel.cancel(appointment.id);
 
     const date = moment(appointment.date).format('DD/MM/YYYY HH:mm');
 
@@ -590,11 +585,9 @@ class ConversationManager {
    * Obtiene o crea un usuario
    */
   private async getOrCreateUser(phoneNumber: string) {
-    let user = await User.findOne({ phoneNumber });
+    const user = await UserModel.getOrCreate(phoneNumber);
 
-    if (!user) {
-      user = new User({ phoneNumber });
-      await user.save();
+    if (!user.createdAt || (Date.now() - user.createdAt.getTime() < 5000)) {
       logger.info('New user created', { phoneNumber });
     }
 

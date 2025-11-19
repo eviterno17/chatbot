@@ -114,9 +114,6 @@ export interface Config {
     password?: string;
     db: number;
   };
-  mongodb: {
-    uri: string;
-  };
   messageBuffer: {
     timeout: number;
     maxMessages: number;

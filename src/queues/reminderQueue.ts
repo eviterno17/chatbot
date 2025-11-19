@@ -3,7 +3,7 @@ import moment from 'moment-timezone';
 import config from '../config';
 import logger from '../utils/logger';
 import WhatsAppService from '../services/WhatsAppService';
-import Appointment from '../models/Appointment';
+import AppointmentModel, { AppointmentStatus } from '../models/Appointment';
 import { ReminderJob } from '../types';
 
 /**
@@ -45,9 +45,9 @@ class ReminderQueue {
 
       try {
         // Verificar que la cita siga confirmada
-        const appointment = await Appointment.findById(appointmentId);
+        const appointment = await AppointmentModel.findById(appointmentId);
 
-        if (!appointment || appointment.status !== 'confirmed') {
+        if (!appointment || appointment.status !== AppointmentStatus.CONFIRMED) {
           logger.info('Appointment not found or not confirmed, skipping reminder', {
             appointmentId,
             status: appointment?.status
@@ -56,12 +56,12 @@ class ReminderQueue {
         }
 
         // Verificar que el recordatorio no haya sido enviado
-        if (type === '24h' && appointment.remindersSent?.twentyFourHour) {
+        if (type === '24h' && appointment.reminder24hSent) {
           logger.info('24h reminder already sent, skipping', { appointmentId });
           return;
         }
 
-        if (type === '1h' && appointment.remindersSent?.oneHour) {
+        if (type === '1h' && appointment.reminder1hSent) {
           logger.info('1h reminder already sent, skipping', { appointmentId });
           return;
         }
@@ -80,19 +80,7 @@ class ReminderQueue {
         );
 
         // Marcar recordatorio como enviado
-        if (type === '24h') {
-          appointment.remindersSent = {
-            ...appointment.remindersSent,
-            twentyFourHour: true
-          };
-        } else {
-          appointment.remindersSent = {
-            ...appointment.remindersSent,
-            oneHour: true
-          };
-        }
-
-        await appointment.save();
+        await AppointmentModel.markReminderSent(appointmentId, type);
 
         logger.info('Reminder sent successfully', {
           appointmentId,

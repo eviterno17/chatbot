@@ -7,7 +7,7 @@ Esta guía te ayudará a configurar el chatbot de WhatsApp paso a paso.
 1. [Prerrequisitos](#prerrequisitos)
 2. [Configuración de Twilio WhatsApp](#configuración-de-twilio-whatsapp)
 3. [Configuración de Google Calendar](#configuración-de-google-calendar)
-4. [Configuración de MongoDB](#configuración-de-mongodb)
+4. [Configuración de PostgreSQL](#configuración-de-postgresql)
 5. [Configuración de Redis](#configuración-de-redis)
 6. [Variables de Entorno](#variables-de-entorno)
 7. [Pruebas](#pruebas)
@@ -33,16 +33,16 @@ nvm use 18
 # Descargar de: https://nodejs.org/
 ```
 
-### Instalar MongoDB
+### Instalar PostgreSQL
 
 ```bash
 # macOS
-brew tap mongodb/brew
-brew install mongodb-community@7.0
-brew services start mongodb-community@7.0
+brew tap postgresql/brew
+brew install postgresql-community@7.0
+brew services start postgresql-community@7.0
 
 # Linux (Ubuntu/Debian)
-sudo apt-get install -y mongodb
+sudo apt-get install -y postgresql
 
 # Verificar
 mongosh
@@ -192,22 +192,22 @@ Usa `primary` o el email específico en `GOOGLE_CALENDAR_ID`.
 
 ---
 
-## 4. Configuración de MongoDB
+## 4. Configuración de PostgreSQL
 
 ### Local
 
 ```bash
-# Iniciar MongoDB
-mongod --dbpath=/data/db
+# Iniciar PostgreSQL
+postgres --dbpath=/data/db
 
 # O con servicios del sistema
-brew services start mongodb-community  # macOS
-sudo systemctl start mongod             # Linux
+brew services start postgresql-community  # macOS
+sudo systemctl start postgres             # Linux
 ```
 
-### MongoDB Atlas (Cloud)
+### PostgreSQL Atlas (Cloud)
 
-1. Ve a [MongoDB Atlas](https://www.mongodb.com/cloud/atlas)
+1. Ve a [PostgreSQL Atlas](https://www.postgresql.com/cloud/atlas)
 2. Crea una cuenta gratuita
 3. Crea un cluster (Free tier M0)
 4. Configura acceso:
@@ -215,7 +215,7 @@ sudo systemctl start mongod             # Linux
    - Network Access: Permite tu IP (0.0.0.0/0 para desarrollo)
 5. Obtén la connection string:
    - Click "Connect" → "Connect your application"
-   - Copia la URI: `mongodb+srv://user:pass@cluster.mongodb.net/whatsapp_chatbot`
+   - Copia la URI: `postgresql+srv://user:pass@cluster.postgresql.net/whatsapp_chatbot`
 
 ---
 
@@ -292,7 +292,7 @@ REDIS_DB=0
 # ========================================
 # MONGODB
 # ========================================
-MONGODB_URI=mongodb://localhost:27017/whatsapp_chatbot
+DATABASE_URL=postgresql://localhost:27017/whatsapp_chatbot
 
 # ========================================
 # MESSAGE BUFFER (Configuración importante!)
@@ -347,8 +347,8 @@ npm install
 ### Paso 2: Iniciar servicios
 
 ```bash
-# Terminal 1: MongoDB
-mongod
+# Terminal 1: PostgreSQL
+postgres
 
 # Terminal 2: Redis
 redis-server
@@ -410,14 +410,14 @@ Tu chatbot está configurado y funcionando. Ahora puedes:
 
 ## 🐛 Troubleshooting
 
-### MongoDB no conecta
+### PostgreSQL no conecta
 
 ```bash
 # Verificar que está corriendo
-ps aux | grep mongod
+ps aux | grep postgres
 
 # Reiniciar
-brew services restart mongodb-community
+brew services restart postgresql-community
 ```
 
 ### Redis no conecta
@@ -457,6 +457,6 @@ npm run setup:google
 
 - Usa `NODE_ENV=production` en producción
 - Configura `LOG_LEVEL=info` en producción
-- Habilita autenticación en MongoDB y Redis
+- Habilita autenticación en PostgreSQL y Redis
 - Usa dominios con HTTPS en producción
 - Implementa rate limiting adicional si es necesario
